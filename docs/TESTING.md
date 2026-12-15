@@ -25,4 +25,4 @@ Sources: Android docs on [Compose testing](https://developer.android.com/jetpack
 [screenshot testing](https://developer.android.com/training/testing/ui-tests/screenshot).
 
 ## Status (Dec 2026)
-Layers 1 to 4 and 7 are in place and green: 23 core tests, 15 app tests (Robolectric + Compose), Roborazzi screenshots (CI artifact `screenshots`), lint report, R8 release build, 7 preview checks. Layer 5 (emulator) and 6 (Play pre-launch report) come next.
+Layers 1 to 4 and 7 are in place and green: 23 core tests, 15 app tests (Robolectric + Compose), Roborazzi screenshots (CI artifact `screenshots`), lint report, R8 release build, 7 preview checks. Layer 5: the smoke test (`app/src/androidTest`) and its manual workflow exist, but the hosted emulator kept dropping out mid-test, so it is not yet a reliable check. Layer 6 (Play pre-launch report) starts with the first internal-testing upload and gives real-device coverage anyway.
