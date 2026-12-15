@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.candlefocus.app.AppServices
 import com.candlefocus.app.FinishResult
+import com.candlefocus.app.Features
 import com.candlefocus.app.ui.theme.Warm
 import com.candlefocus.core.session.Outcome
 import com.candlefocus.core.stats.Analytics
@@ -83,7 +84,7 @@ fun AppRoot(services: AppServices) {
         },
         bottomBar = {
             NavigationBar(containerColor = Warm.Card) {
-                Tab.entries.forEach { t ->
+                Tab.entries.filter { it != Tab.SHOP || Features.REAL_CANDLE_SHOP }.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { tab = t },

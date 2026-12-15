@@ -1,6 +1,9 @@
 // Candle Focus browser preview: same rules as the Android app (core module), saved in localStorage.
 'use strict';
 
+// Same switch as app/.../Features.kt: the real-candle shop is off for the first release.
+const REAL_CANDLE_SHOP = false;
+
 const $ = s => document.querySelector(s);
 const MIN = 60000;
 const KEY = 'candlefocus.v1';
@@ -97,6 +100,7 @@ function show(t) {
   if (t === 'focus') renderFocus();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.t));
+if (!REAL_CANDLE_SHOP) document.querySelector('nav button[data-t=shop]').hidden = true;
 
 function renderHeader() {
   $('#pts').textContent = balance().toLocaleString();

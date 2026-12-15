@@ -15,7 +15,7 @@ Light a candle, say what you are working on, and focus until it burns down.
 - **Insights**: week, month, year or custom range, compared with the previous period;
   focus time chart, time by subject, weekday × hour heatmap, best hour, completion rate,
   focus rating, streaks, CSV export.
-- **Buy real candles**: links to shops plus candle safety tips.
+- **Buy real candles** (turned off for the first release, flip `Features.REAL_CANDLE_SHOP` to bring it back): links to shops plus candle safety tips.
 - **Google sign-in** (Credential Manager), **AdMob** banner only on Insights and Shop,
   never while a candle burns, with the UMP consent form.
 - Ambient sounds made in code (crackling wick, rain, night wind).

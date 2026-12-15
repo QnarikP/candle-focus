@@ -1,6 +1,7 @@
 # Ideas and next steps
 
 ## Next version
+- **Bring back the real-candle shop**: the code is still there (`ShopScreen.kt`, `core/shop/ShopLinks.kt`); set `Features.REAL_CANDLE_SHOP = true` in the app and `REAL_CANDLE_SHOP = true` in `preview/app.js`. Add affiliate tags and the commission note at the same time.
 - **Block distracting apps and turn on Do Not Disturb** while a candle burns.
   Needs `ACCESS_NOTIFICATION_POLICY` for DND and Usage Access (or Accessibility) to detect other apps.
   Google Play reviews these permissions strictly: add a clear disclosure screen and a Play Console declaration.
