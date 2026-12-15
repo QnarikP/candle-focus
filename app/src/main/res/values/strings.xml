@@ -3,5 +3,5 @@
     <string name="app_name">Candle Focus</string>
     <!-- OAuth "Web application" client id from Google Cloud Console (docs/SETUP.md).
          Not a secret, but keep it REPLACE_... until you create it: sign-in stays off until then. -->
-    <string name="google_web_client_id" translatable="false">REPLACE_WITH_WEB_CLIENT_ID.apps.googleusercontent.com</string>
+    <string name="google_web_client_id" translatable="false">362766006719-29c430aolelv8uj7lt9ms6s96eb0sn2e.apps.googleusercontent.com</string>
 </resources>
