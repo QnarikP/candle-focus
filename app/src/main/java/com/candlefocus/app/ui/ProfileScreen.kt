@@ -140,7 +140,7 @@ fun ProfileScreen(services: AppServices, state: AppState) {
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
                     modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
                 )
-                androidx.compose.material3.ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     DropdownMenuItem(text = { Text("Match the candle") }, onClick = { services.store.update { it.copy(ambience = null) }; open = false })
                     Ambience.entries.forEach { a ->
                         DropdownMenuItem(text = { Text(a.label) }, onClick = { services.store.update { it.copy(ambience = a) }; open = false })

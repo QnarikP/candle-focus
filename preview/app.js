@@ -379,9 +379,8 @@ $('#csv').onclick = () => {
       return [dayKey(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), cell(s.task), cell(s.tag), cell(s.candleId),
         s.plannedMinutes, (s.focusedMs / MIN).toFixed(1), s.outcome.toLowerCase(), s.interruptions, s.rating, s.points].join(',');
     }));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([rows.join('\n') + '\n'], { type: 'text/csv' }));
-  a.download = 'candle-focus-sessions.csv'; a.click();
+  // Downloads are blocked in the preview frame, so copy instead (the app shares a file).
+  navigator.clipboard.writeText(rows.join('\n') + '\n').then(() => toast('CSV copied. Paste it into a spreadsheet.'), () => toast('Copy was blocked by the browser'));
 };
 
 function loadSample() {
