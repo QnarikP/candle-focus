@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Candle Focus</title>
+<style>
+:root {
+  --bg: #0f0b08; --card: #1c1510; --card2: #251c15; --line: #3a2d22; --text: #f6ecdf; --muted: #b5a491;
+  --accent: #f2a541; --accent2: #ffcf7a; --cell: #241b14; --up: #8fd19e; --down: #f28b82;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: #070504; color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: var(--bg); position: relative; padding-bottom: 76px; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; }
+header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+header h1 span { color: var(--accent); }
+.badges { display: flex; gap: 8px; }
+.badge { background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+.tab { padding: 4px 16px 16px; }
+h2 { font-size: 17px; margin: 14px 0 8px; }
+h3 { font-size: 14px; margin: 18px 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+.muted { color: var(--muted); } .small { font-size: 12.5px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin: 10px 0; }
+#candle { width: 100%; height: 380px; display: block; border-radius: 20px; touch-action: none; }
+.stagewrap { position: relative; margin: 4px 0 8px; }
+.stagelabel { position: absolute; left: 14px; top: 10px; font-size: 12.5px; color: var(--muted); }
+.stagelabel a { color: var(--accent2); cursor: pointer; }
+input[type=text], input[type=date], select { width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font: inherit; }
+label.field { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.chip { background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.chip.on { background: var(--accent); color: #2a1600; border-color: var(--accent); font-weight: 600; }
+.chip.small { font-size: 12.5px; padding: 5px 10px; }
+button { cursor: pointer; }
+.primary, .secondary, .ghost, .google { font: inherit; border-radius: 14px; padding: 12px 16px; border: 1px solid transparent; width: 100%; font-weight: 600; }
+.primary { background: linear-gradient(180deg, #ffbe5c, #ec9330); color: #2a1600; }
+.secondary { background: var(--card2); color: var(--text); border-color: var(--accent); }
+.ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+.google { background: #fff; color: #1f1f1f; width: auto; white-space: nowrap; flex-shrink: 0; padding: 9px 14px; display: flex; align-items: center; gap: 8px; }
+.google span { font-weight: 800; color: #4285f4; }
+button:disabled { opacity: .55; cursor: default; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; }
+.switch input { width: 22px; height: 22px; accent-color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+#timer { font-size: 52px; font-weight: 300; text-align: center; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+#phase { text-align: center; color: var(--accent2); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+#runTask { text-align: center; font-size: 18px; font-weight: 600; margin-top: 4px; }
+#runTag { text-align: center; color: var(--muted); font-size: 13px; }
+.progress { height: 4px; background: var(--card2); border-radius: 4px; overflow: hidden; margin: 12px 0; }
+.progress > div { height: 100%; background: var(--accent); width: 0; border-radius: 4px; }
+.btnrow { display: flex; gap: 10px; margin-top: 10px; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 20; padding: 18px; }
+.overlay[hidden] { display: none; }
+.result { max-width: 380px; width: 100%; text-align: center; }
+.award .big { font-size: 44px; font-weight: 700; color: var(--accent2); }
+.breakdown { list-style: none; padding: 0; margin: 10px 0; text-align: left; }
+.breakdown li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.stars { display: flex; justify-content: center; gap: 6px; margin: 4px 0 14px; }
+.stars button { background: none; border: 0; font-size: 32px; color: #5a4a3b; padding: 2px; }
+.stars button.on { color: var(--accent2); }
+nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; background: #140f0b; border-top: 1px solid var(--line); z-index: 10; padding-bottom: env(safe-area-inset-bottom); }
+nav button { flex: 1; background: none; border: 0; color: var(--muted); padding: 9px 0 10px; font: inherit; font-size: 11.5px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+nav button i { font-style: normal; font-size: 19px; line-height: 1.1; }
+nav button.on { color: var(--accent2); }
+.seg { display: flex; background: var(--card2); border-radius: 12px; padding: 3px; border: 1px solid var(--line); }
+.seg button { flex: 1; background: none; border: 0; color: var(--muted); padding: 8px 0; border-radius: 9px; font: inherit; font-size: 13.5px; }
+.seg button.on { background: var(--accent); color: #2a1600; font-weight: 600; }
+.period { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; }
+.period button { background: var(--card2); border: 1px solid var(--line); color: var(--text); width: 36px; height: 36px; border-radius: 10px; font-size: 16px; }
+.hero-num { font-size: 40px; font-weight: 700; }
+.up { color: var(--up); } .down { color: var(--down); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
+.tile b { display: block; font-size: 18px; margin-top: 2px; color: var(--text); }
+.chart { position: relative; height: 150px; display: flex; align-items: flex-end; gap: 2px; padding: 0 0 18px; border-bottom: 1px solid var(--line); }
+.bcol { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; min-width: 0; }
+.bcol:hover .bar { filter: brightness(1.25); }
+.bar { width: 100%; max-width: 26px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; }
+.blabel { position: absolute; bottom: -17px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.chartmax { position: absolute; top: -2px; right: 0; font-size: 11px; color: var(--muted); }
+.srow { display: grid; grid-template-columns: 92px 1fr 70px; align-items: center; gap: 8px; margin: 7px 0; font-size: 13px; }
+.sname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strack { background: var(--card2); height: 10px; border-radius: 6px; overflow: hidden; }
+.sfill { background: var(--accent); height: 100%; border-radius: 0 4px 4px 0; }
+.sval { white-space: nowrap; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+#heat { font-size: 10.5px; }
+.hrow { display: grid; grid-template-columns: 30px repeat(24, 1fr); gap: 2px; margin-bottom: 2px; align-items: center; }
+.hrow i { display: block; aspect-ratio: 1; border-radius: 2px; }
+.hrow em { font-style: normal; color: var(--muted); }
+.hrow span { color: var(--muted); }
+details { margin-top: 10px; } summary { color: var(--muted); cursor: pointer; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+td, th { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+#tip { position: absolute; z-index: 30; background: #fff3e0; color: #2a1600; font-size: 12.5px; padding: 5px 9px; border-radius: 8px; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ccard { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.ccard.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.ccard canvas { width: 100%; aspect-ratio: 150/165; border-radius: 12px; }
+.ccard .cname { font-weight: 600; font-size: 14px; }
+.ccard button { padding: 8px; font-size: 13px; margin-top: auto; }
+.rar { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; text-transform: uppercase; margin-left: 4px; }
+.rar.rare { background: #2f4b7c; } .rar.epic { background: #6b3fa0; }
+a.link { display: flex; align-items: center; justify-content: space-between; color: var(--text); text-decoration: none; }
+a.link span { color: var(--accent2); font-size: 18px; }
+ul.tips { padding-left: 18px; margin: 6px 0; } ul.tips li { margin: 4px 0; font-size: 13.5px; }
+#toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); background: #fff3e0; color: #2a1600; padding: 9px 14px; border-radius: 12px; font-size: 13.5px; z-index: 40; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.confirm { background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; }
+.levelnum { font-size: 34px; font-weight: 700; color: var(--accent2); }
+.note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--accent); padding: 4px 10px; margin: 10px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Candle <span>Focus</span></h1>
+    <div class="badges"><span class="badge" title="Points">✦ <b id="pts">0</b></span><span class="badge" title="Day streak">🔥 <b id="streak">0</b></span></div>
+  </header>
+
+  <!-- FOCUS -->
+  <section class="tab" id="tab-focus">
+    <div class="stagewrap">
+      <canvas id="candle" aria-label="Candle"></canvas>
+    </div>
+
+    <div id="setup">
+      <div class="row"><div><b id="candleName"></b><div class="muted small">Tap Candles below to pick another</div></div></div>
+      <label class="field" for="task">What are you working on?</label>
+      <input type="text" id="task" maxlength="60" placeholder="e.g. Linear algebra homework">
+      <label class="field" for="tag">Subject or project (optional)</label>
+      <input type="text" id="tag" maxlength="60" placeholder="e.g. Math">
+      <div class="chips" id="recent"></div>
+      <label class="field">How long should the candle burn?</label>
+      <div class="chips" id="presets"></div>
+      <div class="row small muted"><span>Custom</span><span id="customVal">25 min</span></div>
+      <input type="range" id="custom" min="5" max="180" step="5" value="25" aria-label="Custom minutes">
+      <p class="muted small" id="planInfo"></p>
+      <div class="switch"><div><b>Strict mode</b><div class="muted small">Leaving the app for too long blows the candle out</div></div><input type="checkbox" id="strict"></div>
+      <button class="primary" id="light">🕯️ Light the candle</button>
+    </div>
+
+    <div id="running" hidden>
+      <div id="phase">Focus</div>
+      <div id="timer">25:00</div>
+      <div id="runTask"></div>
+      <div id="runTag"></div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="row small muted"><span id="interrupts">No interruptions</span>
+        <label>Preview speed <select id="speed" style="width:auto;padding:4px 6px"><option value="1">1×</option><option value="10">10×</option><option value="60">60×</option><option value="300">300×</option></select></label></div>
+      <div class="btnrow">
+        <button class="ghost" id="simLeave">Simulate leaving the app</button>
+        <button class="ghost" id="endEarly">Put it out early</button>
+      </div>
+      <div class="confirm" id="confirmEnd" hidden>
+        <p style="margin-top:0">Put the candle out now? Only a candle that burns down earns points.</p>
+        <div class="btnrow"><button class="secondary" id="keepGoing">Keep focusing</button><button class="ghost" id="reallyEnd">Put it out</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSIGHTS -->
+  <section class="tab" id="tab-insights" hidden>
+    <h2>Your focus</h2>
+    <div class="seg" id="rangeKinds"><button data-k="WEEK">Week</button><button data-k="MONTH">Month</button><button data-k="YEAR">Year</button><button data-k="CUSTOM">Custom</button></div>
+    <div class="row" id="customBox" hidden style="margin-top:8px"><input type="date" id="from" aria-label="From"><input type="date" id="to" aria-label="To"></div>
+    <div class="period"><button id="prev" aria-label="Previous">‹</button><b id="rangeLabel"></b><button id="next" aria-label="Next">›</button></div>
+    <div id="emptyInsights" class="card"><p style="margin-top:0">No sessions yet. Burn your first candle, or load sample data to see how insights look.</p><button class="secondary" id="sample">Load sample data</button></div>
+    <div id="insightBody">
+      <div id="hero"></div>
+      <h3>Focus time</h3>
+      <div class="chart" id="bars"></div><div class="muted small" style="text-align:right">tallest bar: <span id="barsMax"></span></div>
+      <h3>By subject</h3>
+      <div id="subjects"></div>
+      <h3>When you focus</h3>
+      <div id="heat"></div>
+      <p class="muted small" id="bestNote"></p>
+      <h3>Summary</h3>
+      <div class="tiles" id="tiles"></div>
+      <p class="small" id="streaks"></p>
+      <details><summary>Show as table</summary><table id="table"></table></details>
+      <button class="ghost" id="csv" style="margin-top:12px">Export all sessions (CSV)</button>
+    </div>
+  </section>
+
+  <!-- CANDLES -->
+  <section class="tab" id="tab-candles" hidden>
+    <h2>Your candles</h2>
+    <p class="muted small" style="margin-top:0">Finish sessions to earn points, then unlock new candles. Each one melts in its own way.</p>
+    <div class="grid" id="candleGrid"></div>
+  </section>
+
+  <!-- SHOP -->
+  <section class="tab" id="tab-shop" hidden>
+    <h2>Buy real candles</h2>
+    <p class="muted small" style="margin-top:0">Love a candle in the app? Light a real one at your desk too.</p>
+    <div id="shopList"></div>
+    <h3>Candle safety</h3>
+    <ul class="tips">
+      <li>Never leave a burning candle alone or near sleeping people.</li>
+      <li>Keep candles 30 cm (1 ft) away from books, curtains and anything that can catch fire.</li>
+      <li>Trim the wick to about 5 mm before lighting for a calm, clean flame.</li>
+      <li>Burn pillars until the whole top is liquid (about 1 hour per 2.5 cm width) to avoid tunnelling.</li>
+      <li>Stop when 1 cm of wax is left, and put candles out with a snuffer, not water.</li>
+    </ul>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="tab" id="tab-profile" hidden>
+    <h2>Profile</h2>
+    <div class="card row" id="acct"></div>
+    <div class="card">
+      <div class="row"><div><div class="muted small">Level</div><div class="levelnum" id="level">1</div></div><div class="muted small" id="levelNote"></div></div>
+      <div class="progress"><div id="levelBar"></div></div>
+    </div>
+    <div class="card">
+      <div class="row"><b>Weekly goal</b><span id="goalVal"></span></div>
+      <input type="range" id="goal" min="1" max="40" step="1" aria-label="Weekly goal in hours">
+      <div class="progress"><div id="goalBar"></div></div>
+      <div class="muted small" id="goalNote"></div>
+    </div>
+    <div class="card">
+      <b>Settings</b>
+      <div class="row small" style="margin-top:10px"><span>Strict mode grace time</span><span id="graceVal"></span></div>
+      <input type="range" id="grace" min="5" max="60" step="5" aria-label="Grace seconds">
+      <label class="field" for="soundSel">Ambient sound</label>
+      <select id="soundSel"><option value="auto">Match the candle</option><option value="CRACKLE">Crackling wick</option><option value="RAIN">Soft rain</option><option value="NIGHT">Night wind</option><option value="off">Off</option></select>
+    </div>
+    <div class="note">Coming later: blocking distracting apps and Do Not Disturb while a candle burns.</div>
+    <button class="ghost" id="reset">Delete all my data</button>
+    <p class="muted small">Browser preview of the Android app. Everything is saved only in this browser.</p>
+  </section>
+
+  <div class="overlay" id="result" hidden></div>
+  <div id="tip" hidden></div>
+  <div id="toast" hidden></div>
+  <nav>
+    <button data-t="focus" class="on"><i>🕯️</i>Focus</button>
+    <button data-t="insights"><i>📊</i>Insights</button>
+    <button data-t="candles"><i>✦</i>Candles</button>
+    <button data-t="shop"><i>🛍️</i>Shop</button>
+    <button data-t="profile"><i>👤</i>Profile</button>
+  </nav>
+</div>
+<script src="candle.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
