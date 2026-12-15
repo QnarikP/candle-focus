@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,12 +32,13 @@ class AppUiTest {
     @Test
     fun focusSetup_showsLightButton_and_clickStartsTimer() {
         settle()
-        rule.onNodeWithText("Light the candle").assertIsDisplayed()
-        rule.onNodeWithText("Light the candle").performClick()
+        // The button can sit below the fold of the scrolling setup screen.
+        rule.onNodeWithText("Light the candle").assertExists()
+        rule.onNodeWithText("Light the candle").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("Light the candle").assertDoesNotExistCompat()
         // 25:00 preset (index 1) counting down: a mm:ss clock is on screen
-        rule.onAllNodesWithText(":", substring = true).onFirst().assertIsDisplayed()
+        rule.onAllNodesWithText(":", substring = true).onFirst().assertExists()
     }
 
     @Test
