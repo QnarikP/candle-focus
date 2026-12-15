@@ -2,6 +2,7 @@ package com.candlefocus.app
 
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -23,7 +24,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         services = AppServices(this)
-        services.ads.gatherConsentThenStart()
+        // Ads must never take the app down (also lets Robolectric tests run without Play services).
+        runCatching { services.ads.gatherConsentThenStart() }.onFailure { Log.w("MainActivity", "Ads init failed", it) }
 
         setContent {
             val state by services.store.state.collectAsState()

@@ -1,0 +1,58 @@
+package com.candlefocus.app
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class AppUiTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+
+    private fun settle() {
+        // The candle animates forever, so drive the clock by hand instead of waiting for idle.
+        rule.mainClock.autoAdvance = false
+        rule.mainClock.advanceTimeBy(300)
+    }
+
+    private fun openTab(label: String) {
+        rule.onAllNodesWithText(label).onFirst().performClick()
+        rule.mainClock.advanceTimeBy(300)
+    }
+
+    @Test
+    fun focusSetup_showsLightButton_and_clickStartsTimer() {
+        settle()
+        rule.onNodeWithText("Light the candle").assertIsDisplayed()
+        rule.onNodeWithText("Light the candle").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Light the candle").assertDoesNotExistCompat()
+        // 25:00 preset (index 1) counting down: a mm:ss clock is on screen
+        rule.onAllNodesWithText(":", substring = true).onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun otherTabs_render() {
+        settle()
+        for (tab in listOf("Insights", "Candles", "Profile")) {
+            openTab(tab)
+            rule.onAllNodesWithText(tab).onFirst().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun shopTab_isHidden() {
+        settle()
+        rule.onNodeWithText("Shop").assertDoesNotExistCompat()
+    }
+}
+
+private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExistCompat() = assertDoesNotExist()
