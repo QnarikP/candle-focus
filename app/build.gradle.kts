@@ -50,6 +50,12 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.dependsOn(copyRobolectricJars)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath)
+            it.maxHeapSize = "2g"
+        }
     }
 
     buildFeatures {
@@ -62,7 +68,15 @@ kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
+// Robolectric's own downloader fails on some CI networks; let Gradle fetch the Android jar instead.
+val robolectricJars: Configuration by configurations.creating
+val copyRobolectricJars by tasks.registering(Sync::class) {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+
 dependencies {
+    robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     implementation(project(":core"))
 
     implementation(libs.androidx.core.ktx)
