@@ -18,6 +18,12 @@ import org.robolectric.annotation.Config
 class AppUiTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
+    // Sound synthesis runs on background threads and keeps Robolectric's looper busy; keep it silent here.
+    init {
+        com.candlefocus.app.data.Store(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+            .update { it.copy(ambience = com.candlefocus.core.candle.Ambience.SILENT) }
+    }
+
     private fun settle() {
         // The candle animates forever, so drive the clock by hand instead of waiting for idle.
         rule.mainClock.autoAdvance = false

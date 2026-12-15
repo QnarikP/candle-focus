@@ -30,7 +30,7 @@ jobs:
         run: ./gradlew :app:copyRobolectricJars --stacktrace && ls -la app/build/robolectric-jars
 
       - name: App tests on the JVM (Robolectric + Compose)
-        run: timeout 600 ./gradlew :app:testDebugUnitTest --stacktrace
+        run: timeout 420 ./gradlew :app:testDebugUnitTest --stacktrace
 
       - name: Record screenshots (Roborazzi)
         run: ./gradlew :app:recordRoborazziDebug --stacktrace
