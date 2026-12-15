@@ -51,6 +51,7 @@ fun CandleView(
 
     // Lighting: the flame grows from the wick. Going out: the wick glows and smokes.
     LaunchedEffect(lit) {
+        if (!animated) { ignite.snapTo(if (lit) 1f else 0f); return@LaunchedEffect }
         if (lit) {
             ember = 0f
             ignite.snapTo(0f)

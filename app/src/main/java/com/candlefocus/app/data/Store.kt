@@ -36,6 +36,8 @@ data class AppState(
  */
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    /** Not backed up: the running session and the signed-in account belong to this phone only. */
+    private val device = context.getSharedPreferences(DEVICE_FILE, Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(read())
     val state: StateFlow<AppState> = _state.asStateFlow()
 
@@ -49,9 +51,9 @@ class Store(context: Context) {
         ambience = prefs.getString(K_AMBIENCE, null)?.let { n -> Ambience.entries.firstOrNull { it.name == n } },
         weeklyGoalMinutes = prefs.getInt(K_GOAL, 600).coerceIn(60, 6000),
         keepScreenOn = prefs.getBoolean(K_SCREEN, true),
-        active = Codec.decodeActive(prefs.getString(K_ACTIVE, null)),
-        accountName = prefs.getString(K_NAME, null),
-        accountEmail = prefs.getString(K_EMAIL, null),
+        active = Codec.decodeActive(device.getString(K_ACTIVE, null)),
+        accountName = device.getString(K_NAME, null),
+        accountEmail = device.getString(K_EMAIL, null),
     )
 
     @Synchronized
@@ -70,6 +72,8 @@ class Store(context: Context) {
             putString(K_AMBIENCE, new.ambience?.name)
             putInt(K_GOAL, new.weeklyGoalMinutes)
             putBoolean(K_SCREEN, new.keepScreenOn)
+        }
+        device.edit {
             putString(K_ACTIVE, new.active?.let { Codec.encodeActive(it) })
             putString(K_NAME, new.accountName)
             putString(K_EMAIL, new.accountEmail)
@@ -80,12 +84,14 @@ class Store(context: Context) {
 
     fun clearAll() {
         prefs.edit { clear() }
+        device.edit { clear() }
         _state.value = AppState()
     }
 
     companion object {
         /** Also named in res/xml backup rules: keep them in sync. */
         const val FILE = "candlefocus"
+        const val DEVICE_FILE = "candlefocus_device"
         private const val K_SESSIONS = "sessions"
         private const val K_EARNED = "earned"
         private const val K_SPENT = "spent"

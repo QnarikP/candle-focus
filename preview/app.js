@@ -164,7 +164,7 @@ function virtualNow() {
 $('#speed').onchange = e => {
   const a = S.active; if (!a) return;
   const vn = virtualNow();
-  a.speedBase = Date.now(); a.speedOffset = vn - a.startedAt; speed = +e.target.value; save();
+  a.speedBase = Date.now(); a.speedOffset = vn - a.startedAt; speed = +e.target.value; a.speed = speed; save();
 };
 
 $('#endEarly').onclick = () => { $('#confirmEnd').hidden = false; };
@@ -180,7 +180,7 @@ function comeBack() {
   const since = a.awaySince; a.awaySince = null; stage.gust = 1;
   if (away < 3000) { save(); return; }
   a.interruptions++;
-  if (a.strict && away > a.grace * 1000) finish('BLOWN_OUT', since); else save();
+  if (a.strict ? away > a.grace * 1000 : away > 10 * MIN) finish('BLOWN_OUT', since); else save();
 }
 document.addEventListener('visibilitychange', () => document.hidden ? leave() : comeBack());
 
@@ -356,7 +356,8 @@ function renderInsights() {
     `<i style="background:${m ? `rgba(255,170,70,${(0.15 + 0.85 * m / hmax).toFixed(2)})` : 'var(--cell)'}" data-tip="${days[d]} ${String(h).padStart(2, '0')}:00: ${fmtMin(m)}"></i>`).join('')}</div>`).join('')
     + `<div class="hrow axis"><span></span>${Array.from({ length: 24 }, (_, h) => `<em>${h % 6 === 0 ? h : ''}</em>`).join('')}</div>`;
   $('#bestNote').textContent = R.bestHour < 0 ? '' : `You focus most around ${String(R.bestHour).padStart(2, '0')}:00. Try to plan hard tasks then.`;
-  $('#streaks').innerHTML = `Current streak <b>${streakNow()} days</b> · Longest <b>${longestStreak()} days</b> · Points earned <b>${R.points}</b>`;
+  const dayWord = n => n === 1 ? '1 day' : n + ' days';
+  $('#streaks').innerHTML = `Current streak <b>${dayWord(streakNow())}</b> · Longest <b>${dayWord(longestStreak())}</b> · Points earned <b>${R.points}</b>`;
   // Table view (accessible alternative to the charts).
   $('#table').innerHTML = `<tr><th>Period</th><th>Focus</th></tr>` + R.buckets.map(b => `<tr><td>${esc(b.full)}</td><td>${fmtMin(b.m)}</td></tr>`).join('');
 }
@@ -522,7 +523,9 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 // Resume a session that was running when the page was closed.
 if (S.active) {
   if (S.active.speedBase == null) S.active.speedBase = S.active.startedAt;
-  speed = 1; S.active.speedOffset = (S.active.speedOffset || 0); S.active.speedBase = Date.now() - (Date.now() - S.active.startedAt - S.active.speedOffset);
+  // Keep the virtual clock and the chosen preview speed across a reload.
+  speed = S.active.speed || 1;
+  $('#speed').value = String(speed);
   if (S.active.awaySince) comeBack();
 }
 show('focus');

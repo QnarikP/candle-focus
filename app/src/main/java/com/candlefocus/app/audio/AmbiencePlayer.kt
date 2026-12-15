@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -62,5 +63,8 @@ class AmbiencePlayer {
         track = null
     }
 
-    fun release() = stop()
+    fun release() {
+        stop()
+        scope.cancel()
+    }
 }

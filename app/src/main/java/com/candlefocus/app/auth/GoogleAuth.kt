@@ -45,8 +45,16 @@ class GoogleAuth(private val activity: Activity) {
             Result.failure(e)
         } catch (e: GetCredentialException) {
             Result.failure(e)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // e.g. GoogleIdTokenParsingException: never crash the app over sign-in.
+            Result.failure(e)
         }
     }
+
+    /** True when the user simply closed the account picker (no error to show). */
+    fun isCancel(e: Throwable): Boolean = e is GetCredentialCancellationException
 
     suspend fun signOut() {
         runCatching { manager.clearCredentialState(ClearCredentialStateRequest()) }

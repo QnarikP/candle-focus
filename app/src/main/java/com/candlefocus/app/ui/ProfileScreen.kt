@@ -74,7 +74,7 @@ fun ProfileScreen(services: AppServices, state: AppState) {
                     scope.launch {
                         services.auth.signIn()
                             .onSuccess { acc -> services.store.update { it.copy(accountName = acc.name, accountEmail = acc.email) }; message = null }
-                            .onFailure { e -> message = e.message ?: "Sign-in was cancelled." }
+                            .onFailure { e -> message = if (services.auth.isCancel(e)) null else "Couldn't sign in. Please try again." }
                     }
                 }) { Text("Sign in with Google") }
                 message?.let { Text(it, color = Warm.Down, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
@@ -158,7 +158,12 @@ fun ProfileScreen(services: AppServices, state: AppState) {
         }
         OutlinedButton(
             onClick = {
-                if (armedDelete) { services.sound.stop(); services.store.clearAll(); armedDelete = false } else armedDelete = true
+                if (armedDelete) {
+                    services.sound.stop()
+                    services.store.clearAll()
+                    scope.launch { services.auth.signOut() }
+                    armedDelete = false
+                } else armedDelete = true
             },
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         ) { Text(if (armedDelete) "Tap again to delete everything" else "Delete all my data") }

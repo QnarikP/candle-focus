@@ -121,6 +121,9 @@ class SessionTest {
         val (b, blown) = a.leave(t0).comeBack(t0 + 5 * min)
         assertFalse(blown)
         assertEquals(1, b.interruptions)
+        // Leaving the phone for a long time doesn't count as focus, even in relaxed mode.
+        val (_, longAway) = a.leave(t0).comeBack(t0 + 11 * min)
+        assertTrue(longAway)
     }
 
     @Test fun leavingDuringBreakIsFine() {

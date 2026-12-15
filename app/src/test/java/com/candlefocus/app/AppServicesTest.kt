@@ -92,6 +92,16 @@ class AppServicesTest {
     }
 
     @Test
+    fun relaxedLeave_tooLong_putsCandleOut() {
+        val t0 = System.currentTimeMillis()
+        s.start(FocusPlan(60), "t", "", now = t0)
+        s.onLeaveApp(t0 + 1_000)
+        s.onReturnToApp(t0 + 1_000 + 11 * min)
+        assertEquals(Outcome.BLOWN_OUT, s.result.value!!.session.outcome)
+        assertEquals(0, s.result.value!!.session.points)
+    }
+
+    @Test
     fun endEarly_givesNoPoints() {
         val t0 = System.currentTimeMillis()
         s.start(FocusPlan(25), "t", "", now = t0)

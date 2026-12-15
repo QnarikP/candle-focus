@@ -51,7 +51,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) services.release()
+        // The activity is not recreated on config changes (see manifest), so always release.
+        services.release()
         super.onDestroy()
     }
 }

@@ -80,13 +80,20 @@ class AppServices(activity: Activity) {
         else if (ph.kind == PhaseKind.FOCUS) playAmbience(back.candleId)
     }
 
-    fun endEarly(now: Long = System.currentTimeMillis()) = finish(Outcome.ENDED_EARLY, now)
+    fun endEarly(now: Long = System.currentTimeMillis()) {
+        val a = store.state.value.active ?: return
+        // Tapping "put it out" in the very last moment still counts as finished.
+        finish(if (a.phaseAt(now).kind == PhaseKind.DONE) Outcome.COMPLETED else Outcome.ENDED_EARLY, now)
+    }
 
     private fun finish(outcome: Outcome, endTime: Long) {
         val st = store.state.value
         val a = st.active ?: return
         val draft = a.finish(endTime, outcome)
-        val streak = if (outcome == Outcome.COMPLETED) Analytics.currentStreak(st.sessions, LocalDate.now(zone), zone) else 0
+        // Count today's finished candle too, so every session of a day gets the same streak bonus.
+        val streak = if (outcome == Outcome.COMPLETED) {
+            Analytics.currentStreak(st.sessions + draft.copy(outcome = Outcome.COMPLETED), LocalDate.now(zone), zone) - 1
+        } else 0
         val award = Rewards.award((draft.focusedMs / 60_000L).toInt(), outcome, a.interruptions, streak)
         val session = draft.copy(points = award.total)
         store.update { it.copy(active = null, sessions = it.sessions + session, wallet = it.wallet.earn(award.total)) }

@@ -69,8 +69,9 @@ data class ActiveSession(
     fun leave(now: Long): ActiveSession = if (awaySince != null) this else copy(awaySince = now)
 
     /**
-     * The user came back. Returns the updated session and, in strict mode, whether the
-     * candle blew out because more than the grace time of focus passed while away.
+     * The user came back. Returns the updated session and whether the candle blew out:
+     * in strict mode after more than the grace time of focus away, in relaxed mode after
+     * more than [RELAXED_MAX_AWAY_MS] (so a candle can't "burn" with the phone in a drawer).
      */
     fun comeBack(now: Long): Pair<ActiveSession, Boolean> {
         val since = awaySince ?: return this to false
@@ -79,7 +80,7 @@ data class ActiveSession(
         // Short glances (under 3 s of focus time) do not count as interruptions.
         if (focusAway < GLANCE_MS) return back to false
         val counted = back.copy(interruptions = interruptions + 1)
-        val blown = strict && focusAway > graceSeconds * 1000L
+        val blown = if (strict) focusAway > graceSeconds * 1000L else focusAway > RELAXED_MAX_AWAY_MS
         return counted to blown
     }
 
@@ -112,6 +113,8 @@ data class ActiveSession(
     companion object {
         const val DEFAULT_GRACE_SECONDS = 15
         const val GLANCE_MS = 3_000L
+        /** Relaxed mode: away longer than this (in focus time) also puts the candle out. */
+        const val RELAXED_MAX_AWAY_MS = 10 * 60_000L
         const val MAX_TEXT = 60
     }
 }
