@@ -42,7 +42,8 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+          # On failure, print the test results so the reason shows in the log.
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace || (find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; ; exit 1)
 
       - uses: actions/upload-artifact@v4
         if: always()
