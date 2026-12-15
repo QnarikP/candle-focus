@@ -26,6 +26,9 @@ jobs:
       - name: Unit tests (candle, sessions, points, analytics)
         run: ./gradlew :core:test --stacktrace
 
+      - name: Prefetch Robolectric jars
+        run: ./gradlew :app:copyRobolectricJars --stacktrace && ls -la app/build/robolectric-jars
+
       - name: App tests on the JVM (Robolectric + Compose)
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
