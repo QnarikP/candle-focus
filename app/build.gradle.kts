@@ -55,6 +55,7 @@ android {
             it.systemProperty("robolectric.offline", "true")
             it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath)
             it.maxHeapSize = "2g"
+            it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
         }
     }
 
