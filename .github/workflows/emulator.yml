@@ -1,12 +1,9 @@
-# Real Android emulator smoke test (slow, so it runs nightly and on demand, not on every push).
+# Real Android emulator smoke test (slow, so it runs on demand, not on every push).
 name: Emulator smoke test
 
+# Manual only for now: the hosted emulator kept dropping out (Dec 2026). Run it from the Actions tab.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "30 2 * * *"
-  push:
-    branches: [ "claude/emulator" ]
 
 permissions:
   contents: read
