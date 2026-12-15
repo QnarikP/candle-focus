@@ -70,15 +70,17 @@ kotlin {
 }
 
 // Robolectric's own downloader fails on some CI networks; let Gradle fetch the Android jar instead.
-val robolectricJars: Configuration by configurations.creating
+val robolectricJars14: Configuration by configurations.creating
+val robolectricJars15: Configuration by configurations.creating
 val copyRobolectricJars by tasks.registering(Sync::class) {
-    from(robolectricJars)
+    from(robolectricJars14)
+    from(robolectricJars15)
     into(layout.buildDirectory.dir("robolectric-jars"))
 }
 
 dependencies {
-    robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
-    robolectricJars("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+    robolectricJars14("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricJars15("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     implementation(project(":core"))
 
     implementation(libs.androidx.core.ktx)
