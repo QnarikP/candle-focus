@@ -31,6 +31,8 @@ data class VisibleDrip(
     val width: Float,
     /** 0..1, how fresh it is: fresh drips look glossier and lighter. */
     val freshness: Float,
+    /** 0..1: drips fade in as they form and fade out as the top melts past them (no popping). */
+    val alpha: Float = 1f,
 )
 
 /** The shape of the candle at one moment of the burn. Draw code only reads this. */
@@ -51,6 +53,8 @@ data class MeltState(
     val basePuddle: Float,
     /** Jar candles only: how sooty the glass is, 0..1. */
     val soot: Float,
+    /** How rounded the top edge has become, 0..1 (sharp new candle → soft, slumped shoulder). */
+    val shoulder: Float = 0f,
 )
 
 /**
@@ -95,14 +99,18 @@ class MeltModel(val candle: CandleType, seed: Long) {
             if (p < d.bornAt) continue
             val age = (p - d.bornAt) / DRIP_RUN_TIME
             val grown = smooth(min(1f, age))
+            // A drip first swells at the rim, then runs: width and opacity ease in.
+            val emerge = smooth((p - d.bornAt) / DRIP_EMERGE_TIME)
             val topAtBirth = 1f - (1f - stub) * d.bornAt
             val bottom = max(0f, topAtBirth - d.maxLength * grown)
             if (bottom <= 0.001f) puddle += d.width * 2.5f
             val top = min(topAtBirth, height + rim)
-            if (top - bottom < 0.004f) continue
+            val length = top - bottom
+            if (length <= 0.0005f) continue
             visible += VisibleDrip(
-                x = d.x, top = top, bottom = bottom, width = d.width,
+                x = d.x, top = top, bottom = bottom, width = d.width * (0.35f + 0.65f * emerge),
                 freshness = (1f - age / 4f).coerceIn(0f, 1f),
+                alpha = emerge * smooth(length / DRIP_FADE_LENGTH),
             )
         }
         // Wax from the shrinking body also collects at the foot of pillars and tapers.
@@ -118,6 +126,7 @@ class MeltModel(val candle: CandleType, seed: Long) {
             drips = visible,
             basePuddle = puddle.coerceIn(0f, 1f),
             soot = if (candle.shape == CandleShape.JAR) (0.15f + 0.6f * p).coerceIn(0f, 0.75f) else 0f,
+            shoulder = if (candle.shape == CandleShape.JAR) 0f else smooth(p / SHOULDER_TIME),
         )
     }
 
@@ -132,6 +141,10 @@ class MeltModel(val candle: CandleType, seed: Long) {
         const val POOL_FORM_TIME = 0.15f
         const val SPUTTER_START = 0.96f
         const val DRIP_RUN_TIME = 0.07f
+        const val DRIP_EMERGE_TIME = 0.02f
+        /** Drips shorter than this (fraction of height) fade out instead of vanishing. */
+        const val DRIP_FADE_LENGTH = 0.03f
+        const val SHOULDER_TIME = 0.3f
 
         private fun smooth(t: Float): Float {
             val x = t.coerceIn(0f, 1f)

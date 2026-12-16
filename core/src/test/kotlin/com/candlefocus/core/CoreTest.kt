@@ -71,6 +71,28 @@ class CandleTest {
         assertTrue(a.stateAt(0.7f).drips.isNotEmpty())
     }
 
+    @Test fun meltChangesSmoothlyFrameToFrame() {
+        // Over a whole burn, nothing about a drip jumps between two close moments.
+        for (c in CandleCatalog.all) {
+            val m = MeltModel(c, 5)
+            var prev = m.stateAt(0f)
+            for (i in 1..4000) {
+                val s = m.stateAt(i / 4000f)
+                assertTrue(abs(s.height - prev.height) < 0.001f)
+                assertTrue(abs(s.shoulder - prev.shoulder) < 0.01f)
+                val before = prev.drips.associateBy { it.x }
+                for (d in s.drips) {
+                    val p = before[d.x] ?: run { assertTrue(d.alpha < 0.1f, "${c.id} drip popped in at $i"); null } ?: continue
+                    assertTrue(abs(d.alpha - p.alpha) < 0.1f, "${c.id} drip alpha jumped at $i")
+                    assertTrue(abs(d.width - p.width) < 0.01f)
+                }
+                val now = s.drips.associateBy { it.x }
+                for (p in prev.drips) if (p.x !in now) assertTrue(p.alpha < 0.1f, "${c.id} drip vanished at $i")
+                prev = s
+            }
+        }
+    }
+
     @Test fun jarsDoNotDrip() {
         val jar = CandleCatalog.all.first { it.shape == CandleShape.JAR }
         val m = MeltModel(jar, 9)

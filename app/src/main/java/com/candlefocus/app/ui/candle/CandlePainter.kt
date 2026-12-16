@@ -138,12 +138,18 @@ internal object CandlePainter {
         val x1 = cx + bodyW / 2f
         val bodyTop = topY - rimPx
         val footBody = footY - glassBottom
+        // As wax melts the sharp top edge softens into a rounded shoulder.
+        val shl = bodyW * (if (isTaper) 0.16f else 0.08f) * state.shoulder
+        val topRx = bodyW / 2f - shl
+        val topRy = ry * (topRx / (bodyW / 2f))
         val body = Path().apply {
-            moveTo(x0, bodyTop)
+            moveTo(x0, bodyTop + shl)
             lineTo(x0, footBody)
             arcTo(Rect(cx - bodyW / 2f, footBody - ry, cx + bodyW / 2f, footBody + ry), 180f, -180f, false)
-            lineTo(x1, bodyTop)
-            arcTo(Rect(cx - bodyW / 2f, bodyTop - ry, cx + bodyW / 2f, bodyTop + ry), 0f, 180f, false)
+            lineTo(x1, bodyTop + shl)
+            quadTo(this, x1, bodyTop + shl, x1, bodyTop + topRy * 0.6f, x1 - shl, bodyTop)
+            arcTo(Rect(cx - topRx, bodyTop - topRy, cx + topRx, bodyTop + topRy), 0f, 180f, false)
+            quadTo(this, x0 + shl, bodyTop, x0, bodyTop + topRy * 0.6f, x0, bodyTop + shl)
             close()
         }
         clipPath(body) {
@@ -189,20 +195,20 @@ internal object CandlePainter {
         }
 
         // ---------- rim and melt pool ----------
-        val rimPath = blob(cx, bodyTop, bodyW / 2f, ry, wobble, 0.04f * min(1f, state.progress / 0.15f))
+        val rimPath = blob(cx, bodyTop, topRx, topRy, wobble, 0.04f * min(1f, state.progress / 0.15f))
         drawPath(
             rimPath,
             Brush.verticalGradient(
                 0f to lerp(wax, if (glowI > 0f) Color(0xFFFFD9A0) else Color.White, if (glowI > 0f) 0.45f else 0.12f),
                 0.55f to lerp(wax, Color.White, 0.1f),
                 1f to lerp(wax, shadow, 0.25f),
-                startY = bodyTop - ry, endY = bodyTop + ry,
+                startY = bodyTop - topRy, endY = bodyTop + topRy,
             ),
         )
         if (glowI > 0f) drawPath(rimPath, Color(1f, 0.75f, 0.47f, 0.18f * glowI))
 
-        val prx = bodyW / 2f * state.poolWidth * 0.94f
-        val pry = ry * state.poolWidth * 0.94f
+        val prx = topRx * state.poolWidth * 0.94f
+        val pry = topRy * state.poolWidth * 0.94f
         val poolCenter = Offset(cx, poolY + rimPx * 0.2f)
         if (state.progress > 0.002f || burning) {
             drawOval(
@@ -284,9 +290,11 @@ internal object CandlePainter {
         val edge = ry * curve
         val yTop = footY - d.top * usableH + edge
         val yBot = footY - d.bottom * usableH + edge * 0.6f
-        if (yBot <= yTop + 1f) return
+        if (yBot <= yTop + 0.5f) return
+        val a = d.alpha.coerceIn(0f, 1f)
         val w = max(5f, d.width * bodyW * (0.6f + 0.4f * curve) * (if (candle.shape == CandleShape.TAPER) 1.5f else 1.15f))
-        val bulb = w * 0.6f
+        // The bead at the tip grows with the drip instead of appearing at full size.
+        val bulb = w * 0.6f * min(1f, (yBot - yTop) / (w * 1.6f))
         val shadow = candle.waxShadow.argb()
         val base = lerp(candle.melt.argb(), candle.wax.argb(), 1f - d.freshness * 0.6f)
         val path = Path().apply {
@@ -307,14 +315,15 @@ internal object CandlePainter {
                 1f to lerp(base, shadow, 0.7f),
                 startX = x - w / 2f, endX = x + w / 2f,
             ),
+            alpha = a,
         )
         drawLine(
-            Color.White.copy(alpha = 0.18f + 0.25f * d.freshness),
+            Color.White.copy(alpha = (0.18f + 0.25f * d.freshness) * a),
             Offset(x - w * 0.12f, yTop + w * 0.8f), Offset(x - w * 0.12f, yBot - bulb * 1.1f),
             strokeWidth = max(1.5f, w * 0.14f), cap = StrokeCap.Round,
         )
         if (glowI > 0f) {
-            drawCircle(Color(0xFFFFB36A).copy(alpha = 0.25f * glowI), radius = bulb * 0.35f, center = Offset(x - bulb * 0.25f, yBot - bulb * 0.6f))
+            drawCircle(Color(0xFFFFB36A).copy(alpha = 0.25f * glowI * a), radius = bulb * 0.35f, center = Offset(x - bulb * 0.25f, yBot - bulb * 0.6f))
         }
     }
 

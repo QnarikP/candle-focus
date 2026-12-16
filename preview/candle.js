@@ -64,18 +64,20 @@ class MeltModel {
       if (p < d.bornAt) continue;
       const age = (p - d.bornAt) / 0.07;
       const grown = smooth(Math.min(1, age));
+      const emerge = smooth((p - d.bornAt) / 0.02);
       const topAtBirth = 1 - (1 - stub) * d.bornAt;
       const bottom = Math.max(0, topAtBirth - d.maxLength * grown);
       if (bottom <= 0.001) puddle += d.width * 2.5;
       const top = Math.min(topAtBirth, height + rim);
-      if (top - bottom < 0.004) continue;
-      drips.push({ x: d.x, top, bottom, width: d.width, fresh: Math.min(1, Math.max(0, 1 - age / 4)) });
+      const length = top - bottom;
+      if (length <= 0.0005) continue;
+      drips.push({ x: d.x, top, bottom, width: d.width * (0.35 + 0.65 * emerge), fresh: Math.min(1, Math.max(0, 1 - age / 4)), alpha: emerge * smooth(length / 0.03) });
     }
     if (shape !== 'JAR') puddle += 0.25 * Math.pow(p, 1.3);
     return {
       progress: p, height, poolWidth, rim, wick, flame, drips,
       basePuddle: Math.min(1, puddle), soot: shape === 'JAR' ? Math.min(0.75, 0.15 + 0.6 * p) : 0,
-      ramp,
+      ramp, shoulder: shape === 'JAR' ? 0 : smooth(p / 0.3),
     };
   }
 }
@@ -191,13 +193,18 @@ function drawCandle(ctx, cw, ch, candle, model, opts) {
   // ---------- body ----------
   const x0 = cx - bodyW / 2, x1 = cx + bodyW / 2;
   const bodyTop = topY - rimPx;
+  // As wax melts the sharp top edge softens into a rounded shoulder.
+  const shl = bodyW * (isTaper ? 0.16 : 0.08) * st.shoulder;
+  const topRx = bodyW / 2 - shl, topRy = ry * (topRx / (bodyW / 2));
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(x0, bodyTop);
+  ctx.moveTo(x0, bodyTop + shl);
   ctx.lineTo(x0, footY - glassBottom);
   ctx.ellipse(cx, footY - glassBottom, bodyW / 2, ry, 0, Math.PI, 0, true);
-  ctx.lineTo(x1, bodyTop);
-  ctx.ellipse(cx, bodyTop, bodyW / 2, ry, 0, 0, Math.PI, false);
+  ctx.lineTo(x1, bodyTop + shl);
+  ctx.quadraticCurveTo(x1, bodyTop + topRy * 0.6, x1 - shl, bodyTop);
+  ctx.ellipse(cx, bodyTop, topRx, topRy, 0, 0, Math.PI, false);
+  ctx.quadraticCurveTo(x0, bodyTop + topRy * 0.6, x0, bodyTop + shl);
   ctx.closePath();
   ctx.clip();
   // Cylinder shading: dark edges, soft highlight just left of center.
@@ -240,13 +247,13 @@ function drawCandle(ctx, cw, ch, candle, model, opts) {
   rimG.addColorStop(0.55, mixHex(candle.wax, '#ffffff', 0.1));
   rimG.addColorStop(1, mixHex(candle.wax, candle.shadow, 0.25));
   ctx.fillStyle = rimG;
-  blobEllipse(ctx, cx, bodyTop, bodyW / 2, ry, model.wobble, 0.04 * st.ramp);
+  blobEllipse(ctx, cx, bodyTop, topRx, topRy, model.wobble, 0.04 * st.ramp);
   ctx.fill();
   if (glowI > 0) {
     ctx.fillStyle = `rgba(255,190,120,${0.18 * glowI})`;
-    blobEllipse(ctx, cx, bodyTop, bodyW / 2, ry, model.wobble, 0.04 * st.ramp); ctx.fill();
+    blobEllipse(ctx, cx, bodyTop, topRx, topRy, model.wobble, 0.04 * st.ramp); ctx.fill();
   }
-  const prx = bodyW / 2 * st.poolWidth * 0.94, pry = ry * st.poolWidth * 0.94;
+  const prx = topRx * st.poolWidth * 0.94, pry = topRy * st.poolWidth * 0.94;
   if (opts.progress > 0.002 || lit) {
     const pg = ctx.createRadialGradient(cx, poolY, 0, cx, poolY, prx);
     pg.addColorStop(0, mixHex(candle.melt, '#fff3d0', lit ? 0.45 : 0.1));
@@ -314,10 +321,12 @@ function drawDrip(ctx, d, cx, footY, usableH, bodyW, ry, candle, glowI) {
   const edge = ry * curve;                       // front edge of the top ellipse at this x
   const yTop = footY - d.top * usableH + edge;
   const yBot = footY - d.bottom * usableH + edge * 0.6;
-  if (yBot <= yTop + 1) return;
+  if (yBot <= yTop + 0.5) return;
   const w = Math.max(3, d.width * bodyW * (0.6 + 0.4 * curve) * (candle.shape === 'TAPER' ? 1.5 : 1.15));
-  const bulb = w * 0.62;
+  // The bead at the tip grows with the drip instead of appearing at full size.
+  const bulb = w * 0.62 * Math.min(1, (yBot - yTop) / (w * 1.6));
   ctx.save();
+  ctx.globalAlpha = d.alpha == null ? 1 : d.alpha;
   const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
   const base = mixHex(candle.melt, candle.wax, 1 - d.fresh * 0.6);
   g.addColorStop(0, mixHex(base, candle.shadow, 0.55));
@@ -341,7 +350,7 @@ function drawDrip(ctx, d, cx, footY, usableH, bodyW, ry, candle, glowI) {
   ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x - w * 0.12, yTop + w * 0.8); ctx.lineTo(x - w * 0.12, yBot - bulb * 1.1); ctx.stroke();
   if (glowI > 0) {
-    ctx.globalAlpha = 0.25 * glowI;
+    ctx.globalAlpha = 0.25 * glowI * (d.alpha == null ? 1 : d.alpha);
     ctx.fillStyle = '#ffb36a';
     ctx.beginPath(); ctx.arc(x - bulb * 0.25, yBot - bulb * 0.6, bulb * 0.35, 0, Math.PI * 2); ctx.fill();
   }

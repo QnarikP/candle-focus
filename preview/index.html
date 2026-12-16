@@ -135,8 +135,10 @@ ul.tips { padding-left: 18px; margin: 6px 0; } ul.tips li { margin: 4px 0; font-
       <div class="chips" id="recent"></div>
       <label class="field">How long should the candle burn?</label>
       <div class="chips" id="presets"></div>
-      <div class="row small muted"><span>Custom</span><span id="customVal">25 min</span></div>
-      <input type="range" id="custom" min="5" max="180" step="5" value="25" aria-label="Custom minutes">
+      <div id="customBox2" hidden>
+        <div class="row small muted"><span>Custom length</span><span id="customVal">25 min</span></div>
+        <input type="range" id="custom" min="5" max="180" step="5" value="25" aria-label="Custom minutes">
+      </div>
       <p class="muted small" id="planInfo"></p>
       <div class="switch"><div><b>Strict mode</b><div class="muted small">Leaving the app for too long blows the candle out</div></div><input type="checkbox" id="strict"></div>
       <button class="primary" id="light">🕯️ Light the candle</button>

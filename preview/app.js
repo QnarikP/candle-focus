@@ -109,6 +109,7 @@ function renderHeader() {
 
 // ---------- focus tab ----------
 let plan = PRESETS[1][1];
+let customOpen = false;
 let speed = 1;          // preview only: makes the candle melt faster
 const stage = { canvas: $('#candle'), model: null, seed: 1, smoke: [], ignite: 1, igniteStart: 0, gust: 0, ember: 0, lastFrame: 0, lastPhase: null };
 
@@ -127,8 +128,13 @@ function renderFocus() {
     const chips = $('#presets'); chips.innerHTML = '';
     PRESETS.forEach(([label, p]) => {
       const b = document.createElement('button'); b.className = 'chip' + (p === plan ? ' on' : ''); b.textContent = label;
-      b.onclick = () => { plan = p; renderFocus(); }; chips.appendChild(b);
+      b.onclick = () => { plan = p; customOpen = false; renderFocus(); }; chips.appendChild(b);
     });
+    // The length slider stays hidden until "Custom" is tapped.
+    const cb = document.createElement('button'); cb.className = 'chip' + (customOpen ? ' on' : ''); cb.textContent = 'Custom';
+    cb.onclick = () => { customOpen = true; plan = { focus: +$('#custom').value, rounds: 1, brk: 0 }; renderFocus(); };
+    chips.appendChild(cb);
+    $('#customBox2').hidden = !customOpen;
     const rec = $('#recent'); rec.innerHTML = '';
     const seen = new Set();
     S.sessions.slice().sort((a, b) => b.startedAt - a.startedAt).forEach(s => {

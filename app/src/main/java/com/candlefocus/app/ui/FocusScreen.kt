@@ -110,15 +110,19 @@ private fun Setup(services: AppServices, state: AppState) {
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Warm.Accent, selectedLabelColor = Warm.OnAccent),
                 )
             }
+            // The length slider stays hidden until the user asks for a custom time.
+            FilterChip(
+                selected = presetIndex == -1, onClick = { presetIndex = -1 }, label = { Text("Custom") },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Warm.Accent, selectedLabelColor = Warm.OnAccent),
+            )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Custom", color = Warm.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Text("${customMinutes.toInt()} min", color = Warm.Muted, fontSize = 13.sp)
+        if (presetIndex == -1) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Custom length", color = Warm.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text("${customMinutes.toInt()} min", color = Warm.Muted, fontSize = 13.sp)
+            }
+            Slider(value = customMinutes, onValueChange = { customMinutes = it }, valueRange = 5f..180f, steps = 34)
         }
-        Slider(
-            value = customMinutes, onValueChange = { customMinutes = it; presetIndex = -1 },
-            valueRange = 5f..180f, steps = 34,
-        )
         Text(
             if (plan.rounds > 1) "${plan.rounds} rounds of ${plan.focusMinutes} min with ${plan.breakMinutes} min breaks. The candle rests during breaks."
             else "The candle burns for ${plan.focusMinutes} minutes, then it's gone.",
