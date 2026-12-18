@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candle Focus: 2D vs 3D candle</title>
+<meta name="claude:search" content="Side-by-side comparison of a 2D drawn candle and a 3D candle prototype for a focus timer app. Scrub or play the burn to watch both melt, pick a candle, drag the 3D one to turn it.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0f0b08;color:#f6ecdf;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:14px 16px 30px}
+h1{font-size:20px;margin:4px 0 2px}
+p{color:#b5a491;margin:4px 0 12px;font-size:14px}
+a{color:#ffcf7a}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:#1c1510;border:1px solid #3a2d22;border-radius:16px;overflow:hidden}
+figcaption{padding:8px 12px;font-size:13px;color:#b5a491;display:flex;justify-content:space-between}
+canvas{display:block;width:100%;height:380px;touch-action:none}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+select,button{font:inherit;font-size:16px;background:#251c15;color:#f6ecdf;border:1px solid #3a2d22;border-radius:12px;padding:9px 12px;min-height:44px}
+button.on{background:#f2a541;color:#2a1600;border-color:#f2a541;font-weight:600}
+input[type=range]{flex:1 1 220px;accent-color:#f2a541;min-height:44px}
+#pct{font-variant-numeric:tabular-nums;width:4em;text-align:right}
+</style>
+</head>
+<body>
+<main>
+  <h1>2D vs 3D candle</h1>
+  <p>Both candles use the same melt rules. Press Play to watch a whole burn in 30 seconds, or drag the slider. Drag the 3D candle to turn it. <a href="index.html">Back to the app</a></p>
+  <div class="ctl">
+    <select id="pick" aria-label="Candle"></select>
+    <button id="play" class="on">Play</button>
+    <button id="lit" class="on">Lit</button>
+    <input id="prog" type="range" min="0" max="1" step="0.001" value="0.25" aria-label="Burn progress">
+    <span id="pct">25%</span>
+  </div>
+  <div class="pair">
+    <figure><canvas id="c2"></canvas><figcaption><span>2D (today)</span><span>drawn</span></figcaption></figure>
+    <figure><canvas id="c3"></canvas><figcaption><span>3D prototype</span><span id="fps"></span></figcaption></figure>
+  </div>
+</main>
+<script src="candle.js"></script>
+<script type="module">
+import { Candle3D } from './candle3d.js';
+{
+  const $ = s => document.querySelector(s);
+  const pick = $('#pick'), prog = $('#prog');
+  pick.innerHTML = CANDLES.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  let playing = true, lit = true, seed = 12345, model2 = null, last = performance.now(), frames = 0, fpsT = last;
+  let c3 = null;
+  try { c3 = new Candle3D($('#c3')); } catch (e) { $('#fps').textContent = 'WebGL not available'; }
+  const candle = () => candleById(pick.value);
+  pick.onchange = () => { model2 = null; };
+  $('#play').onclick = e => { playing = !playing; e.target.classList.toggle('on', playing); e.target.textContent = playing ? 'Pause' : 'Play'; if (playing && +prog.value >= 1) prog.value = 0; };
+  $('#play').textContent = 'Pause';
+  $('#lit').onclick = e => { lit = !lit; e.target.classList.toggle('on', lit); };
+  prog.oninput = () => { playing = false; $('#play').classList.remove('on'); $('#play').textContent = 'Play'; };
+  function tick(ts) {
+    const dt = (ts - last) / 1000; last = ts;
+    if (playing) { prog.value = Math.min(1, +prog.value + dt / 30); if (+prog.value >= 1) { playing = false; $('#play').textContent = 'Play'; $('#play').classList.remove('on'); } }
+    const p = +prog.value; $('#pct').textContent = Math.round(p * 100) + '%';
+    const c = candle();
+    if (!model2 || model2.c.id !== c.id) model2 = new MeltModel(c, seed);
+    const cv = $('#c2'), dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(cv.clientWidth * dpr)) { cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawCandle(ctx, cv.clientWidth, cv.clientHeight, c, model2, { progress: p, lit: lit && p < 1, time: ts / 1000, smoke: [] });
+    if (c3) { c3.setCandle(c, seed); c3.render(p, lit && p < 1, ts / 1000); }
+    frames++; if (ts - fpsT > 1000) { if (c3) $('#fps').textContent = frames + ' fps'; frames = 0; fpsT = ts; }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
